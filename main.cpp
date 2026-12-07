@@ -5,6 +5,9 @@ using namespace std;
 const string DAYS[5] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday"};
 const string SLOTS[4] = {"10:00 AM", "11:00 AM", "02:00 PM", "03:00 PM"};
 
+class Scholar;
+class Meeting;
+
 class Supervisor {
 private:
     string name;
@@ -27,6 +30,8 @@ public:
     }
 
     string getName() const { return name; }
+
+    friend Meeting proposeMeeting(const Supervisor& sup, const Scholar& sch);
 };
 
 class Scholar {
@@ -55,6 +60,8 @@ public:
     string getName() const { return name; }
     string getTopic() const { return thesisTopic; }
     string getStatus() const { return agendaStatus; }
+
+    friend Meeting proposeMeeting(const Supervisor& sup, const Scholar& sch);
 };
 
 class Meeting {
@@ -88,21 +95,46 @@ public:
         return day < other.day;
     }
 
+    int getDay() const { return day; }
+
     void display() const {
+        if (day == -1) {
+            cout << "Invalid meeting." << endl;
+            return;
+        }
         cout << DAYS[day] << " at " << SLOTS[slot]
              << " | Sup: " << supervisorName
              << " | Sch: " << scholarName
+             << " | Topic: " << thesisTopic
              << " | Agenda: " << agendaStatus << endl;
     }
 };
 
-int main() {
-    Meeting m1("Dr. Sharma", "Aarav", "AI in Healthcare", "Literature Review", 0, 1);
-    Meeting m2("Dr. Sharma", "Priya", "Cloud Security", "Proposal Draft", 0, 1);
+// Friend function accessing private availability of both classes
+Meeting proposeMeeting(const Supervisor& sup, const Scholar& sch) {
+    for (int d = 0; d < 5; d++) {
+        for (int s = 0; s < 4; s++) {
+            if (sup.availability[d][s] && sch.availability[d][s]) {
+                return Meeting(sup.name, sch.name, sch.thesisTopic, sch.agendaStatus, d, s);
+            }
+        }
+    }
+    return Meeting(); // Returns invalid meeting for now
+}
 
-    m1.display();
-    if (m1 == m2) {
-        cout << "Clash detected between m1 and m2!" << endl;
+int main() {
+    Supervisor sup("Dr. Sharma", "Computer Science");
+    Scholar sch("Aarav", "AI in Healthcare", "Literature Review Pending");
+
+    sup.setAvailability(1, 2, true); // Tuesday 2:00 PM
+    sch.setAvailability(1, 2, true); // Tuesday 2:00 PM
+
+    Meeting proposed = proposeMeeting(sup, sch);
+    if (proposed.getDay() != -1) {
+        cout << "Proposed Meeting:" << endl;
+        proposed.display();
+    } else {
+        cout << "No common slot found." << endl;
     }
     return 0;
 }
