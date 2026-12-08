@@ -92,7 +92,9 @@ public:
 
     // Order meetings chronologically (minor bug: forgets to compare slot if day is same)
     bool operator<(const Meeting& other) const {
-        return day < other.day;
+        if (day != other.day)
+            return day < other.day;
+        return slot < other.slot;
     }
 
     int getDay() const { return day; }
@@ -122,19 +124,68 @@ Meeting proposeMeeting(const Supervisor& sup, const Scholar& sch) {
     return Meeting(); // Returns invalid meeting for now
 }
 
+class Scheduler {
+private:
+    Meeting meetings[20];
+    int count;
+
+public:
+    Scheduler() : count(0) {}
+
+    void addMeeting(const Meeting& m) {
+        if (count >= 20) {
+            cout << "Schedule is full!" << endl;
+            return;
+        }
+        for (int i = 0; i < count; i++) {
+            if (meetings[i] == m) {
+                cout << "Clash detected! Cannot add meeting." << endl;
+                return;
+            }
+        }
+        meetings[count++] = m;
+    }
+
+    void sortMeetings() {
+        for (int i = 0; i < count - 1; i++) {
+            for (int j = 0; j < count - i - 1; j++) {
+                if (meetings[j + 1] < meetings[j]) {
+                    Meeting temp = meetings[j];
+                    meetings[j] = meetings[j + 1];
+                    meetings[j + 1] = temp;
+                }
+            }
+        }
+    }
+
+    void printSchedule() {
+        sortMeetings();
+        cout << "\n--- Thesis Supervision Schedule ---" << endl;
+        if (count == 0) {
+            cout << "No meetings scheduled yet." << endl;
+            return;
+        }
+        for (int i = 0; i < count; i++) {
+            cout << i + 1 << ". ";
+            meetings[i].display();
+        }
+    }
+};
+
 int main() {
     Supervisor sup("Dr. Sharma", "Computer Science");
-    Scholar sch("Aarav", "AI in Healthcare", "Literature Review Pending");
+    Scholar s1("Aarav", "AI in Healthcare", "Literature Review");
+    Scholar s2("Priya", "Cloud Security", "Methodology Draft");
 
-    sup.setAvailability(1, 2, true); // Tuesday 2:00 PM
-    sch.setAvailability(1, 2, true); // Tuesday 2:00 PM
+    sup.setAvailability(2, 3, true); // Wed 3:00 PM
+    sup.setAvailability(2, 0, true); // Wed 10:00 AM
+    s1.setAvailability(2, 3, true);
+    s2.setAvailability(2, 0, true);
 
-    Meeting proposed = proposeMeeting(sup, sch);
-    if (proposed.getDay() != -1) {
-        cout << "Proposed Meeting:" << endl;
-        proposed.display();
-    } else {
-        cout << "No common slot found." << endl;
-    }
+    Scheduler scheduler;
+    scheduler.addMeeting(proposeMeeting(sup, s1));
+    scheduler.addMeeting(proposeMeeting(sup, s2));
+
+    scheduler.printSchedule();
     return 0;
 }
