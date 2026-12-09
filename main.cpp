@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <stdexcept>
 using namespace std;
 
 const string DAYS[5] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday"};
@@ -7,6 +8,16 @@ const string SLOTS[4] = {"10:00 AM", "11:00 AM", "02:00 PM", "03:00 PM"};
 
 class Scholar;
 class Meeting;
+
+class ClashException : public exception {
+private:
+    string message;
+public:
+    ClashException(string msg) : message(msg) {}
+    const char* what() const noexcept override {
+        return message.c_str();
+    }
+};
 
 class Supervisor {
 private:
@@ -121,7 +132,7 @@ Meeting proposeMeeting(const Supervisor& sup, const Scholar& sch) {
             }
         }
     }
-    return Meeting(); // Returns invalid meeting for now
+    throw runtime_error("No common available slot found between " + sup.name + " and " + sch.name + ".");
 }
 
 class Scheduler {
@@ -134,13 +145,11 @@ public:
 
     void addMeeting(const Meeting& m) {
         if (count >= 20) {
-            cout << "Schedule is full!" << endl;
-            return;
+            throw runtime_error("Schedule limit reached (max 20 meetings).");
         }
         for (int i = 0; i < count; i++) {
             if (meetings[i] == m) {
-                cout << "Clash detected! Cannot add meeting." << endl;
-                return;
+                throw ClashException("Meeting clash detected! Slot already booked.");
             }
         }
         meetings[count++] = m;
@@ -177,14 +186,25 @@ int main() {
     Scholar s1("Aarav", "AI in Healthcare", "Literature Review");
     Scholar s2("Priya", "Cloud Security", "Methodology Draft");
 
-    sup.setAvailability(2, 3, true); // Wed 3:00 PM
-    sup.setAvailability(2, 0, true); // Wed 10:00 AM
-    s1.setAvailability(2, 3, true);
-    s2.setAvailability(2, 0, true);
+    sup.setAvailability(0, 1, true); // Mon 11:00 AM
+    s1.setAvailability(0, 1, true);
+    s2.setAvailability(0, 1, true); // Same slot -> will cause clash
 
     Scheduler scheduler;
-    scheduler.addMeeting(proposeMeeting(sup, s1));
-    scheduler.addMeeting(proposeMeeting(sup, s2));
+
+    try {
+        Meeting m1 = proposeMeeting(sup, s1);
+        scheduler.addMeeting(m1);
+        cout << "Scheduled: ";
+        m1.display();
+
+        Meeting m2 = proposeMeeting(sup, s2);
+        scheduler.addMeeting(m2); // Throws ClashException
+    } catch (const ClashException& e) {
+        cerr << "[CLASH ERROR] " << e.what() << endl;
+    } catch (const exception& e) {
+        cerr << "[ERROR] " << e.what() << endl;
+    }
 
     scheduler.printSchedule();
     return 0;
