@@ -182,30 +182,86 @@ public:
 };
 
 int main() {
-    Supervisor sup("Dr. Sharma", "Computer Science");
-    Scholar s1("Aarav", "AI in Healthcare", "Literature Review");
-    Scholar s2("Priya", "Cloud Security", "Methodology Draft");
+    Supervisor sup1("Dr. Sharma", "Computer Science");
+    Supervisor sup2("Dr. Verma", "Data Science");
 
-    sup.setAvailability(0, 1, true); // Mon 11:00 AM
-    s1.setAvailability(0, 1, true);
-    s2.setAvailability(0, 1, true); // Same slot -> will cause clash
+    // Pre-set weekly availability for supervisors
+    sup1.setAvailability(0, 1, true); // Mon 11:00 AM
+    sup1.setAvailability(2, 0, true); // Wed 10:00 AM
+    sup1.setAvailability(4, 2, true); // Fri 02:00 PM
+
+    sup2.setAvailability(1, 3, true); // Tue 03:00 PM
+    sup2.setAvailability(2, 0, true); // Wed 10:00 AM
 
     Scheduler scheduler;
+    int choice;
 
-    try {
-        Meeting m1 = proposeMeeting(sup, s1);
-        scheduler.addMeeting(m1);
-        cout << "Scheduled: ";
-        m1.display();
+    cout << "==========================================\n";
+    cout << "   THESIS SUPERVISION MEETING SCHEDULER   \n";
+    cout << "==========================================\n";
 
-        Meeting m2 = proposeMeeting(sup, s2);
-        scheduler.addMeeting(m2); // Throws ClashException
-    } catch (const ClashException& e) {
-        cerr << "[CLASH ERROR] " << e.what() << endl;
-    } catch (const exception& e) {
-        cerr << "[ERROR] " << e.what() << endl;
-    }
+    do {
+        cout << "\n1. Propose & Schedule a Meeting\n";
+        cout << "2. Run Clash Exception Demo\n";
+        cout << "3. Print Full Sorted Schedule\n";
+        cout << "4. Exit\n";
+        cout << "Enter choice: ";
+        cin >> choice;
+        cin.ignore();
 
-    scheduler.printSchedule();
+        if (choice == 1) {
+            string sName, topic, status;
+            int supChoice, day, slot;
+
+            cout << "Select Supervisor (1. Dr. Sharma, 2. Dr. Verma): ";
+            cin >> supChoice;
+            cin.ignore();
+
+            cout << "Scholar Name: ";
+            getline(cin, sName);
+            cout << "Thesis Topic: ";
+            getline(cin, topic);
+            cout << "Agenda Status (e.g., Proposal Approved / Review Pending): ";
+            getline(cin, status);
+
+            Scholar sch(sName, topic, status);
+            cout << "Enter Scholar free Day (0=Mon, 1=Tue, 2=Wed, 3=Thu, 4=Fri): ";
+            cin >> day;
+            cout << "Enter Scholar free Slot (0=10AM, 1=11AM, 2=2PM, 3=3PM): ";
+            cin >> slot;
+            sch.setAvailability(day, slot, true);
+
+            try {
+                Supervisor& selectedSup = (supChoice == 1) ? sup1 : sup2;
+                Meeting m = proposeMeeting(selectedSup, sch);
+                scheduler.addMeeting(m);
+                cout << "\n[SUCCESS] Meeting Scheduled:\n";
+                m.display();
+            } catch (const ClashException& e) {
+                cerr << "\n[CLASH EXCEPTION] " << e.what() << endl;
+            } catch (const exception& e) {
+                cerr << "\n[ERROR] " << e.what() << endl;
+            }
+        } else if (choice == 2) {
+            Scholar demo1("Aarav", "AI Diagnostics", "Chapter 1 Review");
+            Scholar demo2("Priya", "NLP Models", "Proposal Defense");
+            demo1.setAvailability(0, 1, true);
+            demo2.setAvailability(0, 1, true);
+
+            try {
+                scheduler.addMeeting(proposeMeeting(sup1, demo1));
+                cout << "[DEMO] First meeting added.\n";
+                scheduler.addMeeting(proposeMeeting(sup1, demo2)); // Triggers clash
+            } catch (const ClashException& e) {
+                cerr << "[DEMO CAUGHT CLASH] " << e.what() << endl;
+            } catch (const exception& e) {
+                cerr << "[DEMO ERROR] " << e.what() << endl;
+            }
+        } else if (choice == 3) {
+            scheduler.printSchedule();
+        }
+    } while (choice != 4);
+
+    cout << "Exiting Scheduler. Goodbye!\n";
     return 0;
 }
